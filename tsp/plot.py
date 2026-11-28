@@ -59,11 +59,11 @@ def plot_route(
     xy = {i: (p.lon * scale, p.lat) for i, p in inst.places.items()}
 
     lon_min, lon_max, lat_min, lat_max = ZOOM_BOX
-    in_zoom = {i for i, p in inst.places.items() if lon_min <= p.lon <= lon_max and lat_min <= p.lat <= lat_max}
     # okraj kolem výřezu, aby se do něj vešly i popisky krajních prodejen
     pad_x, pad_y = 0.14 * (lon_max - lon_min) * scale, 0.12 * (lat_max - lat_min)
     x0, x1 = lon_min * scale - pad_x, lon_max * scale + pad_x
     y0, y1 = lat_min - pad_y, lat_max + pad_y
+    in_zoom = {i for i, (x, y) in xy.items() if x0 <= x <= x1 and y0 <= y <= y1}
 
     fig, ax = plt.subplots(figsize=(7.5, 7.5))
     main_labels = _draw_route(ax, inst, xy, route, highlight, labelled=set(inst.places) - in_zoom, size=1.0)
@@ -99,12 +99,15 @@ def plot_route(
     if highlight:
         legend.insert(2, Line2D([], [], marker="o", ls="", color=ORANGE, markersize=8,
                                 label="prioritní prodejna (pořadí zastávky)"))
-    ax.legend(handles=legend, loc="lower right", fontsize=8, frameon=True)
+    legend_box = ax.legend(handles=legend, loc="lower right", fontsize=8, frameon=True)
 
     fig.tight_layout()
     # popisky až po rozvržení, kdy jsou známé skutečné pozice v obrázku
+    fig.canvas.draw()
+    renderer = fig.canvas.get_renderer()
     points = [xy[i] for i in route]
-    _place_labels(fig, ax, main_labels, points)
+    _place_labels(fig, ax, main_labels, points,
+                  obstacles=[zoom.get_tightbbox(renderer), legend_box.get_window_extent(renderer)])
     _place_labels(fig, zoom, zoom_labels, points)
     return _save(fig, path)
 
@@ -149,12 +152,30 @@ def _draw_route(ax: Axes, inst: Instance, xy, route, highlight: set[int], labell
     return labels
 
 
-def _place_labels(fig: plt.Figure, ax: Axes, labels: list[_Label], points: list[tuple[float, float]]) -> None:
-    """Hladové umístění popisků: zkouší směry od preferovaného, dokud popisek s ničím nekoliduje."""
-    fig.canvas.draw()  # až vykreslení použije poměr stran os, předtím jsou souřadnice v px nepřesné
-    renderer = fig.canvas.get_renderer()
+def _place_labels(fig: plt.Figure, ax: Axes, labels: list[_Label], route_xy: list[tuple[float, float]],
+                  obstacles: Iterable[Bbox] = ()) -> None:
+    """Hladové umístění popisků: zkouší směry od preferovaného, dokud popisek s ničím nekoliduje.
+
+    Překážky jsou body trasy, spojnice (navzorkované po několika px), dřívější popisky
+    a cokoli předané v `obstacles`. Popisek musí ležet celý uvnitř os.
+    """
+    renderer = fig.canvas.get_renderer()  # volající musí mít obrázek vykreslený (fig.canvas.draw)
+    frame = ax.get_window_extent(renderer)
+    px = ax.transData.transform(route_xy)
+
     r = 7 * fig.dpi / 72  # okolí bodu, kam popisek nesmí (px)
-    occupied = [Bbox.from_extents(px - r, py - r, px + r, py + r) for px, py in ax.transData.transform(points)]
+    occupied = [Bbox.from_extents(x - r, y - r, x + r, y + r) for x, y in px]
+    step = 4 * fig.dpi / 72
+    for (xa, ya), (xb, yb) in zip(px, px[1:]):
+        n = max(1, int(math.hypot(xb - xa, yb - ya) / step))
+        for k in range(n + 1):
+            x, y = xa + (xb - xa) * k / n, ya + (yb - ya) * k / n
+            occupied.append(Bbox.from_extents(x - 1, y - 1, x + 1, y + 1))
+    occupied.extend(obstacles)
+
+    def fits(box: Bbox) -> bool:
+        inside = frame.contains(box.x0, box.y0) and frame.contains(box.x1, box.y1)
+        return inside and not any(box.overlaps(o) for o in occupied)
 
     def make(lab: _Label, angle: float):
         dx, dy = math.cos(angle), math.sin(angle)
@@ -171,7 +192,7 @@ def _place_labels(fig: plt.Figure, ax: Axes, labels: list[_Label], points: list[
         chosen = None
         for step in (0, 1, -1, 2, -2, 3, -3, 4):
             text, box = make(lab, base + step * math.pi / 4)
-            if not any(box.overlaps(o) for o in occupied):
+            if fits(box):
                 chosen = box
                 break
             text.remove()
