@@ -84,10 +84,11 @@ PRIORITY_LATEST_STOP = 8
 
 def task3(inst: Instance) -> None:
     """Priority: prodejny 10, 21 a 24 mezi prvními osmi zastávkami (pekárna se nepočítá)."""
+    print(f"Úloha 3 – prodejny {', '.join(map(str, PRIORITY_STORES))} mezi prvními {PRIORITY_LATEST_STOP} zastávkami")
+    print("  (optimum s prioritami se počítá zhruba půl minuty…)", flush=True)
     baseline = solve_ilp(inst)
     constrained = solve_ilp(inst, latest_stop={s: PRIORITY_LATEST_STOP for s in PRIORITY_STORES})
 
-    print(f"Úloha 3 – prodejny {', '.join(map(str, PRIORITY_STORES))} mezi prvními {PRIORITY_LATEST_STOP} zastávkami")
     rows = []
     for key, label, result in (("without_priority", "Bez priorit (optimum)", baseline),
                                ("with_priority", "S prioritami (optimum)", constrained)):
