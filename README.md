@@ -42,12 +42,14 @@ Výsledky se vypíšou do konzole a uloží do složky `output/`.
    a dále kombinací 2-opt + Or-opt. Pro posouzení heuristik se počítá i optimum (ILP).
 3. **Prioritní prodejny** – prodejny 10, 21 a 24 musí být mezi prvními osmi zastávkami
    (pekárna se nepočítá). Optimum s touto podmínkou a srovnání s optimem bez ní.
+4. **Vizualizace** – mapy optimální trasy bez priorit a s prioritami a graf délek tras podle metody.
 
 | Úloha | Funkce v `main.py` | Použité metody | Výstup |
 |---|---|---|---|
 | 1 | `task1` | `exact.brute_force`, `heuristics.nearest_neighbour` | `output/task1.csv` |
 | 2 | `task2` | `heuristics.nearest_neighbour`, `two_opt`, `local_search`, `exact.solve_ilp` | `output/task2.csv`, `output/task2_best.json` |
 | 3 | `task3` | `exact.solve_ilp` s parametrem `latest_stop` | `output/task3.csv`, `output/task3_priority.json` |
+| 4 | `task4` | `plot.plot_route`, `plot.plot_lengths` (čte výstupy úloh 2 a 3) | `output/map_without_priority.png`, `output/map_with_priority.png`, `output/route_lengths.png` |
 
 Úloha 3 trvá kvůli podmínce priorit necelou minutu, ostatní pár sekund.
 
@@ -72,6 +74,14 @@ Optimum se hledá jako celočíselný lineární program (knihovna PuLP, řeši�
 
 Protože `u[i]` je přímo pořadí zastávky, priorita z úlohy 3 je jen podmínka `u[10], u[21], u[24] ≤ 8`.
 
+### Mapy
+
+Mapy kreslí místa podle GPS a spojnice jako přímé čáry; skutečná délka trasy se vždy bere z matice.
+Šipky ukazují směr jízdy, což je u asymetrické matice podstatné. Hustý střed města je zvětšený
+ve výřezu, prioritní prodejny jsou oranžově s pořadím zastávky.
+
+![Optimální trasa s prioritami](output/map_with_priority.png)
+
 ## Struktura
 
 ```
@@ -80,7 +90,8 @@ tsp/instance.py    načtení a kontrola dat
 tsp/route.py       délka a kontrola trasy
 tsp/heuristics.py  heuristiky (nejbližší soused, 2-opt, Or-opt)
 tsp/exact.py       přesné metody (úplný výčet, ILP)
-tsp/output.py      ukládání výsledků
+tsp/output.py      ukládání a načítání výsledků
+tsp/plot.py        mapy a grafy
 tests/             testy
 output/            vygenerované výsledky
 ```
