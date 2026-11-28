@@ -8,7 +8,8 @@ import time
 from tsp import Instance, format_route, load_instance, nearest_neighbour, route_length, validate_route
 from tsp.exact import brute_force, solve_ilp
 from tsp.heuristics import local_search, two_opt
-from tsp.output import km, pct, save_csv, save_route
+from tsp.output import OUTPUT_DIR, km, load_csv, load_route, pct, save_csv, save_route
+from tsp.plot import plot_lengths, plot_route
 
 SMALL_STORES = range(1, 9)
 
@@ -115,7 +116,37 @@ def task3(inst: Instance) -> None:
     print(f"  -> {path.relative_to(path.parent.parent)}, output/task3_priority.json")
 
 
-TASKS = {1: task1, 2: task2, 3: task3}
+METHOD_LABELS = {
+    "nearest_neighbour": "Nejbližší soused",
+    "nn_2opt": "NN + 2-opt",
+    "nn_2opt_oropt": "NN + 2-opt + Or-opt",
+    "optimum_ilp": "Optimum (ILP)",
+}
+
+
+def task4(inst: Instance) -> None:
+    """Vizualizace: mapy nejlepší trasy bez priorit a s prioritami, graf délek. Čte výstupy úloh 2 a 3."""
+    best, priority = load_route("task2_best.json"), load_route("task3_priority.json")
+    maps = [
+        plot_route(inst, best["route"], OUTPUT_DIR / "map_without_priority.png",
+                   f"Optimální trasa bez priorit – {km(best['length_m'])}"),
+        plot_route(inst, priority["route"], OUTPUT_DIR / "map_with_priority.png",
+                   f"Optimální trasa s prioritami – {km(priority['length_m'])}",
+                   highlight=priority["priority_stores"]),
+    ]
+
+    rows = load_csv("task2.csv")
+    labels = [METHOD_LABELS[r["method"]] for r in rows] + ["Optimum s prioritami"]
+    lengths = [int(r["length_m"]) for r in rows] + [priority["length_m"]]
+    chart = plot_lengths(labels, lengths, OUTPUT_DIR / "route_lengths.png", "Délka trasy podle metody",
+                         highlight=["Optimum s prioritami"])
+
+    print("Úloha 4 – vizualizace")
+    for path in (*maps, chart):
+        print(f"  -> {path.relative_to(path.parent.parent)}")
+
+
+TASKS = {1: task1, 2: task2, 3: task3, 4: task4}
 
 
 def main() -> None:

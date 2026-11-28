@@ -28,6 +28,21 @@ def save_route(name: str, route: Sequence[int], length_m: int, **extra: object) 
     return path
 
 
+def load_route(name: str) -> dict:
+    path = OUTPUT_DIR / name
+    if not path.exists():
+        raise FileNotFoundError(f"chybí {path.name}, nejdřív spusťte úlohy 2 a 3")
+    return json.loads(path.read_text())
+
+
+def load_csv(name: str) -> list[dict[str, str]]:
+    path = OUTPUT_DIR / name
+    if not path.exists():
+        raise FileNotFoundError(f"chybí {path.name}, nejdřív spusťte úlohy 2 a 3")
+    with path.open(encoding="utf-8", newline="") as f:
+        return list(csv.DictReader(f))
+
+
 def km(meters: int) -> str:
     """Metry na kilometry s desetinnou čárkou, např. 46643 -> '46,64 km'.
 
