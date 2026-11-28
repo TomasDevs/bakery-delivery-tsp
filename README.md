@@ -38,6 +38,22 @@ Výsledky se vypíšou do konzole a uloží do složky `output/`.
 
 1. **Malá úloha** – pekárna a prodejny 1–8. Optimum úplným výčtem všech 8! = 40 320 pořadí,
    srovnání s heuristikou nejbližšího souseda.
+2. **Celý rozvoz** – všech 25 prodejen. Trasa nejbližším sousedem, zlepšená heuristikou 2-opt
+   a dále kombinací 2-opt + Or-opt.
+
+| Úloha | Funkce v `main.py` | Použité metody | Výstup |
+|---|---|---|---|
+| 1 | `task1` | `exact.brute_force`, `heuristics.nearest_neighbour` | `output/task1.csv` |
+| 2 | `task2` | `heuristics.nearest_neighbour`, `two_opt`, `local_search` | `output/task2.csv`, `output/task2_best.json` |
+
+### Poznámka k 2-opt u asymetrické matice
+
+2-opt odstraní dvě hrany a úsek trasy mezi nimi obrátí. U symetrické matice se délka obráceného
+úseku nemění, takže stačí porovnat čtyři hrany. Tady se ale obrácením změní směr všech hran
+v úseku, a tím i jejich délka. Změna délky se proto počítá včetně celého obráceného úseku
+(přes prefixové součty, aby výpočet tahu zůstal O(1)).
+
+Or-opt přesouvá úsek 1–3 prodejen jinam v trase bez obrácení, takže na asymetrii nezáleží.
 
 ## Struktura
 
@@ -45,7 +61,7 @@ Výsledky se vypíšou do konzole a uloží do složky `output/`.
 main.py            spuštění úloh
 tsp/instance.py    načtení a kontrola dat
 tsp/route.py       délka a kontrola trasy
-tsp/heuristics.py  heuristiky (nejbližší soused)
+tsp/heuristics.py  heuristiky (nejbližší soused, 2-opt, Or-opt)
 tsp/exact.py       přesné metody (úplný výčet)
 tsp/output.py      ukládání výsledků
 tests/             testy
