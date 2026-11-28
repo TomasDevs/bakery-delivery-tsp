@@ -20,9 +20,21 @@ def save_csv(name: str, header: Sequence[str], rows: Sequence[Sequence[object]])
     return path
 
 
+def save_route(name: str, route: Sequence[int], length_m: int, **extra: object) -> Path:
+    """Uloží trasu jako JSON, aby ji mohly použít další úlohy (mapy)."""
+    OUTPUT_DIR.mkdir(exist_ok=True)
+    path = OUTPUT_DIR / name
+    path.write_text(json.dumps({"route": list(route), "length_m": length_m, **extra}) + "\n")
+    return path
+
+
 def km(meters: int) -> str:
-    """Metry na kilometry s desetinnou čárkou, např. 46643 -> '46,64 km'."""
-    return f"{meters / 1000:.2f} km".replace(".", ",")
+    """Metry na kilometry s desetinnou čárkou, např. 46643 -> '46,64 km'.
+
+    Zaokrouhluje se v celých číslech, aby 66005 m dalo 66,01 a ne 66,00 (float).
+    """
+    hundredths = (meters + 5) // 10
+    return f"{hundredths // 100},{hundredths % 100:02d} km"
 
 
 def pct(value: float) -> str:

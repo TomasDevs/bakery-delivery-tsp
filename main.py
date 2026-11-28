@@ -7,7 +7,8 @@ import time
 
 from tsp import Instance, format_route, load_instance, nearest_neighbour, route_length, validate_route
 from tsp.exact import brute_force
-from tsp.output import km, pct, save_csv
+from tsp.heuristics import local_search, two_opt
+from tsp.output import km, pct, save_csv, save_route
 
 SMALL_STORES = range(1, 9)
 
@@ -41,7 +42,35 @@ def task1(inst: Instance) -> None:
     print(f"  -> {path.relative_to(path.parent.parent)}")
 
 
-TASKS = {1: task1}
+def task2(inst: Instance) -> None:
+    """Celý rozvoz: nejbližší soused, zlepšení 2-opt a následně 2-opt + Or-opt."""
+    nn = nearest_neighbour(inst)
+    after_2opt, moves_2opt = two_opt(inst, nn)
+    best, ls_2opt, ls_oropt = local_search(inst, nn)
+
+    results = [
+        ("nearest_neighbour", "Nejbližší soused (NN)", nn, "–"),
+        ("nn_2opt", "NN + 2-opt", after_2opt, f"{moves_2opt} tahů"),
+        ("nn_2opt_oropt", "NN + 2-opt + Or-opt", best, f"{ls_2opt} + {ls_oropt} tahů"),
+    ]
+    nn_len = route_length(inst, nn)
+
+    print("Úloha 2 – celý rozvoz (25 prodejen)")
+    rows = []
+    for key, label, route, moves in results:
+        validate_route(inst, route)
+        length = route_length(inst, route)
+        saving = (nn_len - length) / nn_len * 100
+        print(f"  {label:<22} {km(length):>10}   úspora {pct(saving):>8}   ({moves})")
+        rows.append([key, format_route(route), length, nn_len - length, round(saving, 2)])
+    print(f"  Nejlepší trasa: {format_route(best)}")
+
+    path = save_csv("task2.csv", ["method", "route", "length_m", "saving_vs_nn_m", "saving_vs_nn_pct"], rows)
+    save_route("task2_best.json", best, route_length(inst, best), method="nn_2opt_oropt")
+    print(f"  -> {path.relative_to(path.parent.parent)}, output/task2_best.json")
+
+
+TASKS = {1: task1, 2: task2}
 
 
 def main() -> None:
