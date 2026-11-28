@@ -127,6 +127,11 @@ METHOD_LABELS = {
 def task4(inst: Instance) -> None:
     """Vizualizace: mapy nejlepší trasy bez priorit a s prioritami, graf délek. Čte výstupy úloh 2 a 3."""
     best, priority = load_route("task2_best.json"), load_route("task3_priority.json")
+    for saved in (best, priority):  # uložené trasy musí odpovídat aktuální matici
+        validate_route(inst, saved["route"])
+        if route_length(inst, saved["route"]) != saved["length_m"]:
+            raise ValueError("uložená délka trasy neodpovídá matici, spusťte znovu úlohy 2 a 3")
+
     maps = [
         plot_route(inst, best["route"], OUTPUT_DIR / "map_without_priority.png",
                    f"Optimální trasa bez priorit – {km(best['length_m'])}"),
@@ -136,6 +141,9 @@ def task4(inst: Instance) -> None:
     ]
 
     rows = load_csv("task2.csv")
+    unknown = [r["method"] for r in rows if r["method"] not in METHOD_LABELS]
+    if unknown:
+        raise ValueError(f"neznámá metoda {unknown} v task2.csv, spusťte znovu úlohu 2")
     labels = [METHOD_LABELS[r["method"]] for r in rows] + ["Optimum s prioritami"]
     lengths = [int(r["length_m"]) for r in rows] + [priority["length_m"]]
     chart = plot_lengths(labels, lengths, OUTPUT_DIR / "route_lengths.png", "Délka trasy podle metody",

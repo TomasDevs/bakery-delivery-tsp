@@ -24,7 +24,7 @@ def save_route(name: str, route: Sequence[int], length_m: int, **extra: object) 
     """Uloží trasu jako JSON, aby ji mohly použít další úlohy (mapy)."""
     OUTPUT_DIR.mkdir(exist_ok=True)
     path = OUTPUT_DIR / name
-    path.write_text(json.dumps({"route": list(route), "length_m": length_m, **extra}) + "\n")
+    path.write_text(json.dumps({"route": list(route), "length_m": length_m, **extra}) + "\n", encoding="utf-8")
     return path
 
 
@@ -32,7 +32,7 @@ def load_route(name: str) -> dict:
     path = OUTPUT_DIR / name
     if not path.exists():
         raise FileNotFoundError(f"chybí {path.name}, nejdřív spusťte úlohy 2 a 3")
-    return json.loads(path.read_text())
+    return json.loads(path.read_text(encoding="utf-8"))
 
 
 def load_csv(name: str) -> list[dict[str, str]]:
